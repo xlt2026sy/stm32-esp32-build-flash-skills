@@ -56,17 +56,43 @@ ls ~/.dsh/skills/
 **在动任何工程之前，先跑 doctor 把机器摸清楚。** 不知道装了什么就开始敲命令，
 后面每个报错都会是假的：可能是路径不对、可能是工具没装、也可能只是没 export。
 
-```bash
-# 两套都查（推荐第一次这么跑）
-python ~/.dsh/skills/stm32-cmake-armclang-pyocd/doctor.py --target all --probe
+**在哪儿跑？** 就是普通的终端窗口，不需要 IDE、不需要在 agent 里：
 
-# 只查一条链路
-python ~/.dsh/skills/stm32-cmake-armclang-pyocd/doctor.py --target stm32 --probe
-python ~/.dsh/skills/esp32-idf-build-flash/doctor.py --target esp32 --probe
+- Windows：开始菜单搜「终端」/「PowerShell」，或 VS Code 里的终端面板；
+- Linux / macOS：任意 Terminal。
+
+下面是三套写法，挑你系统那一份照抄（`~` 只在 bash / PowerShell 里能展开，**cmd 里不行**）：
+
+```powershell
+# Windows PowerShell（推荐）
+python "$env:USERPROFILE\.dsh\skills\stm32-cmake-armclang-pyocd\doctor.py" --target all --probe
+```
+
+```bat
+# Windows cmd.exe —— 必须用 %USERPROFILE%，~ 在这里不展开
+python "%USERPROFILE%\.dsh\skills\stm32-cmake-armclang-pyocd\doctor.py" --target all --probe
+```
+
+```bash
+# Git Bash / WSL / Linux / macOS
+python ~/.dsh/skills/stm32-cmake-armclang-pyocd/doctor.py --target all --probe
+```
+
+只查一条链路、或要机器可读输出时，换参数即可：
+
+```bash
+# 只查 STM32 或只查 ESP32
+python <上面那条路径> --target stm32 --probe
+python <上面那条路径> --target esp32 --probe
 
 # 给脚本 / agent 解析
-python ~/.dsh/skills/esp32-idf-build-flash/doctor.py --target all --json
+python <上面那条路径> --target all --json
 ```
+
+> `python` 找不到时试试 `py` 或 `py -3`（Windows 上这两种装法都很常见）。
+
+> 没把 skill 装到 skills 目录也能跑：`git clone` 下来后直接
+> `python stm32-esp32-build-flash-skills/skills/stm32-cmake-armclang-pyocd/doctor.py --target all --probe`。
 
 判读：
 
