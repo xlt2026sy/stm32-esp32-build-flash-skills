@@ -1,0 +1,10 @@
+set(CMAKE_SYSTEM_NAME Generic)
+set(CMAKE_SYSTEM_PROCESSOR cortex-m3)
+
+set(GCC_DIR "D:/DevEnv/DevEnv/GNU-tools-for-STM32/bin")
+set(CMAKE_C_COMPILER   "${GCC_DIR}/arm-none-eabi-gcc.exe")
+set(CMAKE_ASM_COMPILER "${GCC_DIR}/arm-none-eabi-gcc.exe")
+set(CMAKE_AR           "${GCC_DIR}/arm-none-eabi-ar.exe")
+set(CMAKE_OBJCOPY      "${GCC_DIR}/arm-none-eabi-objcopy.exe")
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+set(CMAKE_C_FLAGS_INIT "-mcpu=cortex-m3 -mthumb")
