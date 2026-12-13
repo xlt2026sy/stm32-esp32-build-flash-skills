@@ -44,34 +44,45 @@ cp -r stm32-esp32-build-flash-skills/skills/* ~/.dsh/skills/
 
 **目录名就是 skill 名**，不要改名；子目录（`templates-*`）要一起带过去。
 
-装完可以这样确认：
+装完确认一下：
 
 ```bash
 ls ~/.dsh/skills/
 # 应该看到 stm32-cmake-armclang-pyocd/ 和 esp32-idf-build-flash/
 ```
 
-### 2. 不装 agent 也能用
+### 2. 装完第一件事：检测环境（别跳）
 
-`SKILL.md` 就是一份纯 Markdown 操作手册，直接用编辑器打开照着做。
-里面每一步都写了"如果不对，看哪个判据"，不依赖任何 agent 能力。
-
-### 3. 只用自检脚本（最省事的一步）
+**在动任何工程之前，先跑 doctor 把机器摸清楚。** 不知道装了什么就开始敲命令，
+后面每个报错都会是假的：可能是路径不对、可能是工具没装、也可能只是没 export。
 
 ```bash
-# 两套都查
-python skills/esp32-idf-build-flash/doctor.py --target all --probe
+# 两套都查（推荐第一次这么跑）
+python ~/.dsh/skills/stm32-cmake-armclang-pyocd/doctor.py --target all --probe
 
 # 只查一条链路
-python skills/stm32-cmake-armclang-pyocd/doctor.py --target stm32 --probe
-python skills/esp32-idf-build-flash/doctor.py --target esp32 --probe
+python ~/.dsh/skills/stm32-cmake-armclang-pyocd/doctor.py --target stm32 --probe
+python ~/.dsh/skills/esp32-idf-build-flash/doctor.py --target esp32 --probe
 
-# 给脚本/agent 解析
-python skills/esp32-idf-build-flash/doctor.py --target all --json
+# 给脚本 / agent 解析
+python ~/.dsh/skills/esp32-idf-build-flash/doctor.py --target all --json
 ```
 
-退出码 `0` = 所需工具齐全；`1` = 有缺项，缺失项会附下载地址和一行安装提示。
-它**只探测、不安装**——自动装会引入网络、权限和版本冲突，还可能在别人机器上留下半装状态。
+判读：
+
+- 退出码 `0` = 所需工具齐全，可以直接进第 3 步；
+- 退出码 `1` = 有缺项。**缺的每一项都附了下载地址和一行安装提示**，照着装即可；
+- 标了「可选」的可以不管——别为了凑齐去装一堆用不上的东西；
+- `--probe` 会额外确认调试器/串口在不在，报"没插"时先检查线，不是软件问题。
+
+它**只探测、不安装**：自动装会引入网络、权限和版本冲突，还可能在别人机器上留下半装状态。
+
+### 3. 然后按 SKILL.md 的顺序干活
+
+1. 打开对应 `SKILL.md`，**从"第 0 步"开始按顺序走**，不要跳步；
+2. 每一步都看它写的**判据**，不要只看命令有没有报错；
+3. 出问题照「第 5 步：失败排查顺序」逐条排除；
+4. 最后用文末的「自检清单」验收一遍。
 
 ### 4. 怎么触发它
 
@@ -84,12 +95,11 @@ python skills/esp32-idf-build-flash/doctor.py --target all --json
 两个 skill 的描述特意用了不同的关键词（Cortex-M / armclang / pyocd vs ESP-IDF / idf.py / esptool），
 避免互相误触发。
 
-### 5. 第一次用的建议顺序
+### 5. 不装 agent 也能用
 
-1. 跑 `doctor.py`，把缺的工具补上（脚本会给下载地址）；
-2. 打开对应 `SKILL.md`，从"第 0 步"开始按顺序走；
-3. 每一步都看它写的**判据**，不要只看命令有没有报错；
-4. 最后用文末的「自检清单」验收一遍。
+`SKILL.md` 就是一份纯 Markdown 操作手册，直接用编辑器打开照着做；
+`doctor.py` 也能脱离 agent 单独跑（第 2 步那几条命令照抄即可）。
+里面每一步都写了"如果不对，看哪个判据"，不依赖任何 agent 能力。
 
 ### 6. 环境要求
 
@@ -161,16 +171,18 @@ git clone https://github.com/xlt2026sy/stm32-esp32-build-flash-skills.git
 cp -r stm32-esp32-build-flash-skills/skills/* ~/.dsh/skills/   # or ~/.claude/skills/
 ```
 
-You can also use it as plain documentation (just open `SKILL.md`), or run the bundled
-`doctor.py` standalone — it probes the toolchain and prints download links for whatever
-is missing:
+**Right after installing, run the bundled doctor** — before touching any project:
 
 ```bash
-python skills/esp32-idf-build-flash/doctor.py --target all --probe
+python ~/.dsh/skills/stm32-cmake-armclang-pyocd/doctor.py --target all --probe
 ```
 
-Each skill ships a `doctor.py` that probes the toolchain (with `--target stm32|esp32|all`)
-and prints download links for whatever is missing. It checks, it does not install.
+Exit code `0` means the toolchain is complete; `1` means something is missing, and each
+missing item is printed with a download link. `doctor.py` probes only — it never installs.
+
+After that, open the matching `SKILL.md` and follow its steps from step 0, checking the
+evidence gate described at every step. You can also use the skill purely as plain
+documentation, or run `doctor.py` standalone without any agent.
 
 ## License
 
