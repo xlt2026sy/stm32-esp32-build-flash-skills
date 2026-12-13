@@ -12,6 +12,93 @@
 | 烧写成功 | `programmed N bytes` + 回读一致 | `Wrote N bytes` + `Hash of data verified` |
 | 程序真在跑 | 影子内存 magic + seq 递增 | 串口 banner 的 rst 原因 + compile time |
 
+## 怎么用
+
+### 0. 先搞清楚 skill 是什么
+
+一个 skill = **一个目录 + 里面的 `SKILL.md`**。
+
+agent 启动时扫描 skills 目录，只把每个 `SKILL.md` 开头的 `name` 和 `description` 放进目录；
+只有当你说的话命中描述时，agent 才会把全文加载进上下文。所以**描述写得准不准，决定它会不会被用上**。
+
+每个目录里还有：
+
+- `doctor.py`：工具链自检脚本（纯 Python 3 标准库，无第三方依赖）；
+- `README.md`：该 skill 自己的说明；
+- `templates-*/`（仅 STM32）：可直接改的构建模板。
+
+### 1. 装进 agent（推荐）
+
+```bash
+git clone https://github.com/xlt2026sy/stm32-esp32-build-flash-skills.git
+cp -r stm32-esp32-build-flash-skills/skills/* ~/.dsh/skills/
+```
+
+目录对应关系：
+
+| 你的 agent | 放这里 |
+|---|---|
+| DeepSeek Harness | `~/.dsh/skills/<skill-name>/`（本仓库作者实测） |
+| Claude Code 类 | `~/.claude/skills/<skill-name>/` |
+| 其它 | 查它的文档里 skills 搜索路径，整个目录拷进去即可 |
+
+**目录名就是 skill 名**，不要改名；子目录（`templates-*`）要一起带过去。
+
+装完可以这样确认：
+
+```bash
+ls ~/.dsh/skills/
+# 应该看到 stm32-cmake-armclang-pyocd/ 和 esp32-idf-build-flash/
+```
+
+### 2. 不装 agent 也能用
+
+`SKILL.md` 就是一份纯 Markdown 操作手册，直接用编辑器打开照着做。
+里面每一步都写了"如果不对，看哪个判据"，不依赖任何 agent 能力。
+
+### 3. 只用自检脚本（最省事的一步）
+
+```bash
+# 两套都查
+python skills/esp32-idf-build-flash/doctor.py --target all --probe
+
+# 只查一条链路
+python skills/stm32-cmake-armclang-pyocd/doctor.py --target stm32 --probe
+python skills/esp32-idf-build-flash/doctor.py --target esp32 --probe
+
+# 给脚本/agent 解析
+python skills/esp32-idf-build-flash/doctor.py --target all --json
+```
+
+退出码 `0` = 所需工具齐全；`1` = 有缺项，缺失项会附下载地址和一行安装提示。
+它**只探测、不安装**——自动装会引入网络、权限和版本冲突，还可能在别人机器上留下半装状态。
+
+### 4. 怎么触发它
+
+装好之后两种方式：
+
+- **自动**：说"STM32 烧完程序不跑""ESP-IDF 编译不干净""pyocd 报 target 不认识"这类话，
+  命中 skill 描述就会自动加载；
+- **点名**：直接说"用 `stm32-cmake-armclang-pyocd` 这个 skill"。
+
+两个 skill 的描述特意用了不同的关键词（Cortex-M / armclang / pyocd vs ESP-IDF / idf.py / esptool），
+避免互相误触发。
+
+### 5. 第一次用的建议顺序
+
+1. 跑 `doctor.py`，把缺的工具补上（脚本会给下载地址）；
+2. 打开对应 `SKILL.md`，从"第 0 步"开始按顺序走；
+3. 每一步都看它写的**判据**，不要只看命令有没有报错；
+4. 最后用文末的「自检清单」验收一遍。
+
+### 6. 环境要求
+
+- **Python 3**（跑 doctor.py）；
+- 路径探测以 **Windows** 的常见安装位置为主（Keil、Espressif、Program Files 等），
+  Linux/macOS 上只要工具在 `PATH` 里同样能识别；
+- STM32 模板里的 `GCC_DIR` 是占位路径，用了要改成自己机器的；
+- ESP32 部分需要先 `export.bat` / `export.ps1`，否则 `idf.py` 不在 PATH。
+
 ## 包含什么
 
 ### `skills/stm32-cmake-armclang-pyocd`
@@ -32,30 +119,6 @@ ESP-IDF（idf.py）的构建、烧写与启动日志判读。
 - 芯片型号选错不会在构建阶段暴露（`This chip is ESP32-S3, not ESP32` 要等烧写才报）；
 - 串口是独占资源；USB-Serial/JTAG 烧写必须降速到 115200；
 - 实测踩到过 ccache 包装导致的 `internal compiler error: Segmentation fault`。
-
-## 自带 doctor 自检
-
-两个 skill 各带一份 `doctor.py`（同一个文件，支持 `--target`）。
-先探清楚机器上到底装了什么，再决定走哪条路线：
-
-```
-python skills/stm32-cmake-armclang-pyocd/doctor.py --target stm32 --probe
-python skills/esp32-idf-build-flash/doctor.py --target esp32 --probe
-python skills/esp32-idf-build-flash/doctor.py --target all --json
-```
-
-退出码 `0` = 所需工具齐全；`1` = 有缺项，缺失项会附下载地址。
-它只探测、不安装——自动装会引入网络、权限和版本冲突，
-还可能在别人机器上留下半装状态。
-
-## 安装
-
-```bash
-# DeepSeek Harness / Claude Code 类 agent 的 skills 目录
-cp -r skills/* ~/.dsh/skills/
-```
-
-每个 skill 目录是自包含的：`SKILL.md` + `doctor.py` + `README.md`（STM32 另带 `templates-*`）。
 
 ## 已验证环境
 
@@ -87,6 +150,24 @@ Two agent skills for building and flashing bare-metal firmware from the command 
   with reset reason and compile time). Includes the chip-mismatch trap that only
   surfaces at flash time, serial-port exclusivity, and a real `internal compiler error`
   caused by ccache.
+
+### How to use
+
+A skill is a directory containing `SKILL.md`. Install by copying the skill folder into
+your agent skills directory:
+
+```bash
+git clone https://github.com/xlt2026sy/stm32-esp32-build-flash-skills.git
+cp -r stm32-esp32-build-flash-skills/skills/* ~/.dsh/skills/   # or ~/.claude/skills/
+```
+
+You can also use it as plain documentation (just open `SKILL.md`), or run the bundled
+`doctor.py` standalone — it probes the toolchain and prints download links for whatever
+is missing:
+
+```bash
+python skills/esp32-idf-build-flash/doctor.py --target all --probe
+```
 
 Each skill ships a `doctor.py` that probes the toolchain (with `--target stm32|esp32|all`)
 and prints download links for whatever is missing. It checks, it does not install.
